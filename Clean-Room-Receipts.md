@@ -46,8 +46,15 @@ documentation defects discovered during verification.
 | Vector 0x1700 self-contradiction | The UM lists the thermal-management vector inconsistently between chapters; the emulator wires the vector but nothing raises it organically (no junction-temperature model). |
 | Official LLVM Windows installer ships no PowerPC backend | Toolchain finding: the trimmed official build cannot target ppc32; the MSYS2 clang/LLVM packages can. |
 | GNU `-mcpu=7400` implies `-maltivec` | Toolchain finding: with gcc 12+ auto-vectorization at `-O2`, scalar corpus programs silently gained AltiVec instructions; scalar test builds must pass `-mno-altivec` explicitly. |
+| RAM "logs" must be checked against source media | Forensics finding: text that looks like a live runtime log in guest RAM can be pressed content — an Apple restore disc carries its mastering tool's heap remnants (timestamps included) in a driver partition's tail padding, and cached reads of those sectors mimic a log perfectly. Grep the media for the identical bytes before treating RAM text as runtime state. |
 
-## Receipts — deterministic choices for undefined behavior
+## Arc 2 — machine receipts (Sawtooth)
+
+| Finding | Detail | How verified |
+|---|---|---|
+| The Mac OS CD driver whitelists drive mechanisms | The on-disc ATAPI driver string-compares the ATAPI IDENTIFY model against a fixed table: `CD-ROM CR-175`, `CD-ROM FFREDDIE`, `CD-211E`, `CD-48E`, `CD-46E`, `CD-44E`. The machine presents the Sawtooth's stock mechanism — `MATSHITA CD-ROM CR-175` — on both IDENTIFY and INQUIRY. | Table bytes read from the driver partition of Apple install media |
+| An unpopulated ATA channel reads all-ones | With no device driving the bus the pulled-up data lines return `0xFF` in every register; status `0xFF` is exactly how channel drivers conclude "absent". Serving zeros instead reads as a present-but-never-ready device and wedges the OS channel drivers in an eternal poll-and-back-off cycle. | Kernel driver backchain traces against both empty channels; electrical convention |
+| The boot's drive wait is a 1500-tick timed window | The ROM 68K boot path spins `MOVEQ #15 / ADD.L Ticks / CMP.L Ticks / BCC` — a quarter-second poll — inside a `#25 × 60`-tick (25-second) patience window, calling the 68K ATA Manager (`_Control` on globals at `[ExpandMem+$224]`) each pass while it waits for a usable boot device. | 68K disassembly at the profiled hot loop; MacsBug symbols in the ROM image |
 
 | Receipt | Choice | Why |
 |---|---|---|
