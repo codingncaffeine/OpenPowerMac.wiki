@@ -4,7 +4,12 @@ A from-scratch, clean-room emulator of the Power Macintosh G4, built outward
 from the CPU: a complete Motorola/Freescale **MPC7400 (PowerPC G4)** core with
 user and supervisor state, FPU, AltiVec, and the hashed-page-table MMU —
 implemented from the primary manuals and proven by a layered test pyramid
-before any machine hardware exists around it.
+before any machine hardware existed around it.
+
+**The machine now boots Mac OS 9.** Apple's own Boot ROM runs to the Open
+Firmware prompt, auto-boots from a hard disk over ATA with DMA, and hands
+control to Mac OS, which binds its own display driver at 640×480×32 and
+enumerates a USB keyboard and mouse.
 
 ## Status
 
@@ -24,21 +29,41 @@ determinism gates are all closed — see [[Testing and Verification]].
 | Chip layer | Nap-with-TB kernel proof, breakpoint/perfmon/SPR-matrix tests, true little-endian mode |
 | Regression mass | SST-PPC: 330 single-instruction chapters, byte-identical from MSVC and gcc builds |
 
+**Arc 2 — the machine: booting.** See [[Power Mac G4]] for the subsystems and
+what each is proven to do.
+
+| Milestone | State |
+|---|---|
+| Open Firmware to the prompt | done |
+| Auto-boot from disk (ATA + DBDMA, bus-snooped) | done |
+| Mac OS 9 starts and draws its own interface | done |
+| Display: the OS binds its driver and sets 640×480×32 | done |
+| Input: USB keyboard and mouse enumerate | done |
+| Time base paced off real time | in progress |
+| Sound, JIT, 3D | not started |
+
+The machine layer is not held to Arc 1's standard yet: it is verified by
+measurement against real firmware behaviour rather than by an exhaustive
+vector suite. Every load-bearing hardware fact it relies on is recorded in
+[[Clean-Room Receipts]].
+
 ## The arc ladder
 
 1. **Arc 1 — CPU core** (done): the MPC7400, standalone, test-proven.
-2. **Arc 2 — the machine**: first a beige-G3 ("Gossamer") system with a G4 in
-   its ZIF socket — an authentic upgrade configuration that boots classic
-   Mac OS with no Open Firmware dependency — then the Power Mac G4
-   "Sawtooth" proper.
-3. **Arc 3 — 3D acceleration**: period ATI GPU emulation or a RAVE/OpenGL
-   forwarding path onto Vulkan. The reason this project exists.
+2. **Arc 2 — the machine** (in progress): the Power Mac G4 AGP "Sawtooth",
+   booting Mac OS 9 from its own Boot ROM. A beige-G3 "Gossamer" system with a
+   G4 in its ZIF socket — an authentic upgrade configuration — exists as a
+   second target and is parked.
+3. **Arc 3 — 3D acceleration**: register-level emulation of the period ATI
+   part, so the guest's own driver does the translation, onto a Vulkan
+   backend. The reason this project exists.
 4. **Arc 4 — JIT**: once the machine shows where the cycles go.
 
 ## Pages
 
 - [[Architecture]] — how the core is put together
 - [[MPC7400 Core]] — the CPU model itself
+- [[Power Mac G4]] — the machine: buses, devices, and the boot path
 - [[Clean-Room Methodology]] — sources, tiers, and rules
 - [[Clean-Room Receipts]] — the provenance ledger
 - [[Testing and Verification]] — the pyramid and the numbers

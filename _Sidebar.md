@@ -3,6 +3,7 @@
 **Design**
 - [[Architecture]]
 - [[MPC7400 Core]]
+- [[Power Mac G4]]
 
 **Provenance**
 - [[Clean-Room Methodology]]
