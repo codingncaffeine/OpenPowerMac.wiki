@@ -52,6 +52,41 @@ answer. See the receipt in [[Clean-Room Receipts]].
 5. Mac OS installs its drivers, binds the display NDRV, sets 640×480×32, and
    paints the screen; the USB Expert enumerates the HID devices.
 
+## What moves the mouse pointer
+
+Worth its own section, because the answer is a device the pointer appears to
+have nothing to do with. Mac OS 9 moves the cursor along one path only:
+
+```
+USB report -> HID class driver -> the compatibility shim
+   -> CursorDeviceMove ($AADB selector 0, ffc082f0 -> ffc0832c -> ffc0858e)
+        ...which ONLY accumulates, into the CursorDevice at +112..+124,
+           sets the flag at +132, and returns noErr
+   -> CrsrTask (ffc089d2, the $08EE JCrsrTask vector)
+        ...the ONLY code that drains those accumulators into
+           CursorData.whereX/whereY, ending at `add.l d0,8(a4)`
+   -> reached ONLY from the slot-VBL dispatcher, 68K ffc0bcc0 through $0D28
+      or native ffd94798, and only for the queue $0D10 names as the PRIMARY
+      display
+   -> which runs on the DISPLAY CARD'S VERTICAL-BLANK INTERRUPT
+```
+
+So a display whose vertical blank is a status bit rather than an interrupt
+yields a machine where every USB report is delivered, parsed, and accumulated
+correctly — and the pointer never moves one pixel. The deltas pile up in the
+device structure with nothing to drain them: the accumulators were found
+holding `0x003c0000`, Fixed(60), which was exactly the injected delta, beside a
+second cursor device whose accumulators were all zero.
+
+Two consequences worth carrying forward. **The obvious witness is the wrong
+one:** `CursorDeviceMove` never touches `CursorData`, so a watchpoint on the
+cursor position cannot see it being called, and a null there says nothing about
+whether it ran. And **the low-memory globals are not the witness either** —
+under the Cursor Device Manager, `Mouse` and `RawMouse` are dead (Apple
+Technote HW01 says so outright, and driving them 200 steps across the screen
+moves nothing). The only valid witnesses are `CursorData.whereX/whereY` and the
+card's own cursor position registers.
+
 ## Instrumentation
 
 The machine's command-line front end (`tools/g4run`) carries the tooling used

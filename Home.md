@@ -6,10 +6,10 @@ user and supervisor state, FPU, AltiVec, and the hashed-page-table MMU —
 implemented from the primary manuals and proven by a layered test pyramid
 before any machine hardware existed around it.
 
-**The machine now boots Mac OS 9.** Apple's own Boot ROM runs to the Open
-Firmware prompt, auto-boots from a hard disk over ATA with DMA, and hands
-control to Mac OS, which binds its own display driver at 640×480×32 and
-enumerates a USB keyboard and mouse.
+**The machine now boots Mac OS 9 to a working desktop.** Apple's own Boot ROM
+runs to the Open Firmware prompt, auto-boots over ATA with DMA, and hands
+control to Mac OS, which binds its own display driver at 640×480×32, enumerates
+a USB keyboard and mouse, and **tracks the mouse pointer across the screen**.
 
 ## Status
 
@@ -39,6 +39,8 @@ what each is proven to do.
 | Mac OS 9 starts and draws its own interface | done |
 | Display: the OS binds its driver and sets 640×480×32 | done |
 | Input: USB keyboard and mouse enumerate | done |
+| Keyboard keys and mouse buttons reach the Toolbox | done |
+| **Mouse pointer motion** — the cursor tracks, both axes, full screen | done |
 | Time base paced off real time | in progress |
 | Sound, JIT, 3D | not started |
 
