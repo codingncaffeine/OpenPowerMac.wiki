@@ -1,15 +1,22 @@
 # OpenPowerMac
 
-A from-scratch, clean-room emulator of the Power Macintosh G4, built outward
+A from-scratch emulator of the Power Macintosh G4, built outward
 from the CPU: a complete Motorola/Freescale **MPC7400 (PowerPC G4)** core with
 user and supervisor state, FPU, AltiVec, and the hashed-page-table MMU —
 implemented from the primary manuals and proven by a layered test pyramid
 before any machine hardware existed around it.
 
-**The machine now boots Mac OS 9 to a working desktop.** Apple's own Boot ROM
-runs to the Open Firmware prompt, auto-boots over ATA with DMA, and hands
-control to Mac OS, which binds its own display driver at 640×480×32, enumerates
-a USB keyboard and mouse, and **tracks the mouse pointer across the screen**.
+**Mac OS 9 installs onto a disk this emulator creates, and boots from it to the
+desktop.** Apple's own Boot ROM runs to the Open Firmware prompt, auto-boots
+over ATA with DMA, and hands control to Mac OS, which binds its own display
+driver at 640×480×32, enumerates a USB keyboard and mouse, tracks the pointer,
+and plays sound through the AWACS codec. The guest's clock is paced from the
+host, so a guest second is a real second whatever speed the emulator runs at.
+
+The whole storage path works inside the app: create a blank disk, initialise it
+with Drive Setup from the installation CD, run the installer, eject the CD, and
+boot the result. The desktop is reached and usable for a time; keeping it
+stable indefinitely is the current work.
 
 ## Status
 
@@ -41,8 +48,12 @@ what each is proven to do.
 | Input: USB keyboard and mouse enumerate | done |
 | Keyboard keys and mouse buttons reach the Toolbox | done |
 | **Mouse pointer motion** — the cursor tracks, both axes, full screen | done |
-| Time base paced off real time | in progress |
-| Sound, JIT, 3D | not started |
+| Time base paced off real time | done — 1.00× real at every sample, 60.1 guest ticks per host second |
+| Sound — the startup chime and system audio, through AWACS/Screamer | done |
+| Disks created in the app; Drive Setup initialises them | done |
+| **Mac OS 9 installs from CD and boots from that disk to the desktop** | done |
+| Desktop stability past the first minutes | in progress |
+| JIT, higher resolutions, 3D | not started |
 
 The machine layer is not held to Arc 1's standard yet: it is verified by
 measurement against real firmware behaviour rather than by an exhaustive

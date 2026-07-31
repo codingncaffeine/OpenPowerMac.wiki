@@ -87,6 +87,39 @@ Technote HW01 says so outright, and driving them 200 steps across the screen
 moves nothing). The only valid witnesses are `CursorData.whereX/whereY` and the
 card's own cursor position registers.
 
+## What it takes to boot an installed disk
+
+Mac OS 9 installs onto a disk the emulator creates and boots from it. Getting
+there turned up four defects, and three were the same defect exposed one layer
+at a time — each fix revealing the next. They are worth recording because none
+of them look like storage bugs.
+
+**A clock that stops is a machine that stops.** Once the host clock is the sole
+owner of the guest timebase, any code path that declines to advance it becomes a
+deadlock rather than a skipped update. The guest writes the timebase itself
+(`mtspr` to SPR 284/285), which put it ahead of the pacer's target permanently.
+The symptom was a 64-bit `mftb` delay loop that could never expire, with
+interrupts disabled, so the whole machine went with it. **Before removing a
+source of truth, enumerate everything else that writes it.**
+
+**Claiming an address is not implementing it.** DBDMA channels 0–7 — SCSI,
+floppy, ethernet, and both SCC ports' transmit/receive pairs — were answered by
+mac-io's generic register store rather than by the DMA engine. A serial driver
+set the FLUSH bit and waited for hardware to clear it; a register store never
+clears anything. Because mac-io *claims* its whole BAR, the traffic never
+appeared in the unclaimed-access log, which is exactly where one would look.
+
+**A flush has to flush.** Clearing the FLUSH bit alone leaves a channel parked
+mid-descriptor for ever. The descriptor in progress has to end, with the
+residual it did not transfer, or a driver is told its transfer is still coming
+when nothing is ever going to arrive.
+
+**And the guest has to be able to see it.** A descriptor status written without
+snooping the line first lands in memory underneath a live, stale cache line.
+The diagnostic read RAM and reported the descriptor complete; the driver read
+through the data cache and saw nothing. *Two readers of one address disagreeing
+is a coherency bug and nothing else* — and that disagreement is what named it.
+
 ## Instrumentation
 
 The machine's command-line front end (`tools/g4run`) carries the tooling used
