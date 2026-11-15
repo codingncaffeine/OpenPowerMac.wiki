@@ -12,9 +12,16 @@ Facts are ranked by the strength of their source. Each load-bearing fact in
 | Tier | Source | Examples here |
 |---|---|---|
 | 1 | Silicon — captured behavior of real hardware | None yet: no G4 hardware in the loop. A capture pass would re-stamp the test suite hardware-verified. |
-| 2 | Primary documentation | MPC7400 User's Manual, MPC7410/7400 combined UM, the 32-bit PowerPC Programming Environments Manual ("PEM"), AltiVec PEM/PIM, the MPC7400 Chip Errata, the Programmer's Reference Guide |
+| 2 | Primary documentation | MPC7400 User's Manual, MPC7410/7400 combined UM, the 32-bit PowerPC Programming Environments Manual ("PEM"), AltiVec PEM/PIM, the MPC7400 Chip Errata, the Programmer's Reference Guide; for the machine, the graphics card's register reference guide and software development kit, and the ATA/ATAPI standard |
 | 3 | Independent tools & suites | Two unrelated compiler toolchains (clang/LLVM and GNU) as behavioral oracles for codegen and disassembly; `llvm-objdump` as the disassembler reference |
 | 4 | Behavioral reference — read, never copied | Apple's published xnu kernel source, read as *guest code* to learn what Mac OS X provably requires of the CPU (BAT layouts, DSISR bits it keys on, the reservation-killing `stwcx.` idiom, VRSAVE-masked context switching). xnu is the software that will run *on* the emulator, not an emulator itself. |
+
+Open-source operating-system **drivers** for the same hardware (the Linux
+kernel's PMU and frame-buffer drivers, the XFree86 driver for the graphics
+card) are tier 4 as well: they are the software a real card and a real
+controller had to satisfy, read to learn what the hardware is asked to do
+where the vendor's documents are silent, and never copied. Where a driver's
+name for a register disagrees with the vendor's document, the document wins.
 
 Emulator source code (SheepShaver, PearPC, QEMU, Dolphin, …) is not on the
 ladder and is not consulted.

@@ -6,17 +6,22 @@ user and supervisor state, FPU, AltiVec, and the hashed-page-table MMU —
 implemented from the primary manuals and proven by a layered test pyramid
 before any machine hardware existed around it.
 
-**Mac OS 9 installs onto a disk this emulator creates, and boots from it to the
-desktop.** Apple's own Boot ROM runs to the Open Firmware prompt, auto-boots
-over ATA with DMA, and hands control to Mac OS, which binds its own display
-driver at 640×480×32, enumerates a USB keyboard and mouse, tracks the pointer,
-and plays sound through the AWACS codec. The guest's clock is paced from the
-host, so a guest second is a real second whatever speed the emulator runs at.
+**Mac OS 9 installs onto a disk this emulator creates, runs from it, and plays
+the era's 3D games.** Apple's own Boot ROM runs to the Open Firmware prompt,
+auto-boots over ATA with DMA, and hands control to Mac OS, which binds its own
+drivers to the Rage 128 Pro: the display, the 2D engine and the 3D engine. It
+enumerates a USB keyboard and mouse, tracks the pointer, and plays sound
+through the AWACS codec. The guest's clock is paced from the host, so a guest
+second is a real second whatever speed the emulator runs at.
 
-The whole storage path works inside the app: create a blank disk, initialise it
-with Drive Setup from the installation CD, run the installer, eject the CD, and
-boot the result. The desktop is reached and usable for a time; keeping it
-stable indefinitely is the current work.
+The whole storage path works inside the app: create a blank disk, initialize it
+with Drive Setup from the installation CD, run the installer, restart, and the
+Mac starts from its own disk. Files and folders dropped on the window appear in
+the Mac with no restart.
+
+Packages for Linux (a `.deb`, tarballs for glibc and musl, and an AUR package)
+are on the [releases page](https://github.com/codingncaffeine/OpenPowerMac/releases):
+see [[Installing and Running]].
 
 ## Status
 
@@ -36,47 +41,52 @@ determinism gates are all closed — see [[Testing and Verification]].
 | Chip layer | Nap-with-TB kernel proof, breakpoint/perfmon/SPR-matrix tests, true little-endian mode |
 | Regression mass | SST-PPC: 330 single-instruction chapters, byte-identical from MSVC and gcc builds |
 
-**Arc 2 — the machine: booting.** See [[Power Mac G4]] for the subsystems and
-what each is proven to do.
+**Arc 2 — the machine: runs Mac OS 9.** See [[Power Mac G4]] for the subsystems
+and what each is proven to do.
 
 | Milestone | State |
 |---|---|
-| Open Firmware to the prompt | done |
-| Auto-boot from disk (ATA + DBDMA, bus-snooped) | done |
-| Mac OS 9 starts and draws its own interface | done |
-| Display: the OS binds its driver and sets 640×480×32 | done |
-| Input: USB keyboard and mouse enumerate | done |
-| Keyboard keys and mouse buttons reach the Toolbox | done |
-| **Mouse pointer motion** — the cursor tracks, both axes, full screen | done |
-| Time base paced off real time | done — 1.00× real at every sample, 60.1 guest ticks per host second |
-| Sound — the startup chime and system audio, through AWACS/Screamer | done |
-| Disks created in the app; Drive Setup initialises them | done |
-| **Mac OS 9 installs from CD and boots from that disk to the desktop** | done |
-| Desktop stability past the first minutes | in progress |
-| JIT, higher resolutions, 3D | not started |
+| Open Firmware to the prompt; auto-boot from CD or disk (ATA + DBDMA) | done |
+| Mac OS 9 installs from CD onto a disk made in the app, and runs from it | done |
+| Restart and Shut Down from the guest | done |
+| Display: the OS's own driver; the desktop at 1024×768 in up to millions of colors | done |
+| Input: USB keyboard and mouse, captured from the host | done |
+| Time base paced off real time | done: 1.00× real, 60 guest ticks per host second |
+| Sound through AWACS/Screamer | done |
+| CDs inserted and ejected while the Mac runs | done |
+| Drop Box and shared folder | done |
+| Sleep | not modeled |
+| Mac OS X | does not start yet |
 
-The machine layer is not held to Arc 1's standard yet: it is verified by
-measurement against real firmware behaviour rather than by an exhaustive
-vector suite. Every load-bearing hardware fact it relies on is recorded in
-[[Clean-Room Receipts]].
+**Arc 3 — the graphics card: 2D and 3D acceleration.** Register-level emulation
+of the Rage 128 Pro, so the guest's own drivers do the translation. The 3D
+engine is drawn by the host's processor on several threads. See
+[[Rage 128 Pro]].
 
-## The arc ladder
+**Arc 4 — speed: a translator to x86-64**, proved identical to the interpreter
+by whole-machine fingerprints. See [[Speed]].
 
-1. **Arc 1 — CPU core** (done): the MPC7400, standalone, test-proven.
-2. **Arc 2 — the machine** (in progress): the Power Mac G4 AGP "Sawtooth",
-   booting Mac OS 9 from its own Boot ROM. A beige-G3 "Gossamer" system with a
-   G4 in its ZIF socket — an authentic upgrade configuration — exists as a
-   second target and is parked.
-3. **Arc 3 — 3D acceleration**: register-level emulation of the period ATI
-   part, so the guest's own driver does the translation, onto a Vulkan
-   backend. The reason this project exists.
-4. **Arc 4 — JIT**: once the machine shows where the cycles go.
+The machine layer is not held to Arc 1's standard: it is verified by
+measurement against real firmware and system behavior rather than by an
+exhaustive vector suite. Every load-bearing hardware fact it relies on is
+recorded in [[Clean-Room Receipts]].
+
+## What is next
+
+- The 16-bit 3D path on several threads (see [[Speed]]).
+- Mac OS X.
+- A beige-G3 "Gossamer" system with a G4 in its ZIF socket exists as a second
+  target and is parked.
 
 ## Pages
 
+- [[Installing and Running]] — what you need, the first start, file exchange, known limits
+- [[Building]] — from source on Linux (glibc and musl) and Windows; the release packages and their checks
 - [[Architecture]] — how the core is put together
 - [[MPC7400 Core]] — the CPU model itself
 - [[Power Mac G4]] — the machine: buses, devices, and the boot path
+- [[Rage 128 Pro]] — the graphics card: display, 2D, 3D
+- [[Speed]] — the translator, and where the time goes
 - [[Clean-Room Methodology]] — sources, tiers, and rules
 - [[Clean-Room Receipts]] — the provenance ledger
 - [[Testing and Verification]] — the pyramid and the numbers

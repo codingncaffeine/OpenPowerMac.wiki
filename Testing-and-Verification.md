@@ -75,3 +75,61 @@ floating-point-environment flags, no compiler variance.
 implemented, 3 illegal-on-7400 by design with verified program-exception
 behavior. Every execution run logs unimplemented/unknown decode hits; the
 census across the entire oracle corpus and all kernel proofs is zero.
+
+## 8. Whole-machine fingerprints
+
+The machine layer and everything built for speed are held to one question: is
+this the **same machine**? `g4run --fingerprint-every N` prints a digest of the
+whole machine (processor, memory, every device) each N instructions, and a
+second digest of what the guest can see. Two builds, two modes or two C
+libraries are compared mark by mark.
+
+- **Translator against interpreter.** Three game scenes and a cold boot, with
+  memory read directly and under the full cache model: identical at every mark.
+- **A change for speed** is accepted only when the interpreter's marks did not
+  move and the translator's still match them.
+- **Planted faults.** The comparison has to be able to see a fault: a set of
+  deliberate one-line errors in the translator is kept, and each must be
+  caught. Twin machines in the unit tests are compared in full after every
+  short batch, because a value that is wrong for one trip of a loop and put
+  right by the next is walked past by a comparison made now and then.
+- **musl against glibc.** The core built on Alpine (another compiler, another C
+  library) gives the same marks as the glibc build on a game scene and a cold
+  boot.
+
+## 9. Frame recordings
+
+A few frames of a running game's drawing commands are saved and drawn again by
+the card model alone (`tools/framereplay`). Reference recordings pin the
+picture to the byte; the rasterizer's rework and its move to several threads
+had to reproduce every one of them exactly. See [[Rage 128 Pro]].
+
+## 10. The app, as a user meets it
+
+Window tests run the real app on a virtual display, with a private profile, a
+private session bus and no way to make sound (`tools/headless.sh`,
+`tools/guitest/`). They work the menus with synthetic keys and clicks: start
+the machine, boot to the desktop, capture the pointer and move it (the guest's
+picture must change where its cursor went), press keys (the guest must take
+the reports), put the Drop Box away in the guest, shut the guest down, and
+exit. `tools/capicheck.py` and `tools/remote.py` drive the same library with no
+window, at real-time pace.
+
+An **idle soak** leaves the guest idle for an hour of guest time and then
+measures how idle it is and whether it still answers a click: the check for
+"slow after I was away".
+
+## 11. Release checks
+
+Every release artifact is installed and launched before it is published
+(`packaging/release-check.sh`): the `.deb` in clean Debian 12, Debian 13,
+Ubuntu 22.04 and Ubuntu 24.04 containers, the glibc tarball on Fedora and
+Arch, the musl tarball on Alpine 3.22 and the latest Alpine. Each launch must stay up, load the core and
+SDL3 from the package, open its window and write only to a scratch profile,
+beside the system's HarfBuzz and with a font the font cache has not seen. The
+released packages also boot Mac OS in the window test, the musl one inside an
+Alpine container. See [[Building]].
+
+CI builds and tests the core with GCC and MSVC, builds the Linux app, runs the
+differential oracle, and on Alpine builds from source, runs the tests and
+starts the app.

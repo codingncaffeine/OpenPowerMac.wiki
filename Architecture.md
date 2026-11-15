@@ -1,8 +1,10 @@
 # Architecture
 
-Arc 1 is a CPU library plus the tooling that proves it. There is no machine
-yet — the memory bus is an abstract interface, and the only "hardware" is a
-test rig.
+The project is built outward from the processor. The core is a CPU library
+plus the tooling that proves it, and knows nothing of any machine: the memory
+bus is an abstract interface. The Sawtooth board is a second library on top of
+it ([[Power Mac G4]], [[Rage 128 Pro]]), and the apps load both through one C
+interface. This page is about the core; [[Building]] has the whole tree.
 
 ## Layout
 
@@ -20,8 +22,14 @@ core/                the MPC7400 library (opmcore)
     softfp.cpp       deterministic integer-only softfloat (PEM Appendix D models)
     fpu.cpp          FPU executors + the FPSCR state machine
     altivec.cpp      all 162 vector executors + VSCR
+    cache.cpp        the L1/L2 cache model, and the direct path once the caches run in their normal mode
+    jit.cpp          the translator to x86-64 (see the Speed page)
+machine/             the Sawtooth board (opmmachine): bridges, mac-io, ATA, USB, PMU, sound, the graphics card
+capi/                the C interface the apps load (libopmcapi.so / opmcapi.dll)
+gui/, shell/         the Linux app (Avalonia) and the Windows app (WPF)
 tools/
   ppcrun/            CLI harness: ELF/flat loader, MMIO console rig, KAT and SST runners
+  g4run/             the whole machine on the command line, with its instrumentation
   sstgen/            SST-PPC generator: deterministic single-instruction test suites
 tests/
   unit/              doctest units (bit helpers, decode, MMU protection matrix, chip layer)

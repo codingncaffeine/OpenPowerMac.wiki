@@ -31,16 +31,17 @@ answer. See the receipt in [[Clean-Room Receipts]].
 |---|---|
 | **KeyLargo (mac-io)** | FCRs, GPIO block, the interrupt controller, VIA/PMU, SCC, and the sound cell's register face |
 | **OpenPIC** | the interrupt controller mac-io publishes; sources wired per device |
-| **ATA / ATAPI** | both channels, PIO and DMA, driving a hard disk and a CD mechanism; DBDMA engines with descriptor lists and bus-snooped transfers |
+| **ATA / ATAPI** | both channels, PIO and DMA, driving a hard disk and two CD mechanisms (the CD drive and the Drop Box); DBDMA engines with descriptor lists and bus-snooped transfers; media change, tray lock and the power-management commands |
 | **DBDMA** | the descriptor-based DMA engine mac-io's channels hang off |
-| **ATI Rage 128 Pro** | driven by the card's own FCode expansion ROM; PLL, RAMDAC, CRTC, both memory apertures, DDC/EDID over bit-banged GPIO |
+| **ATI Rage 128 Pro** | driven by the card's own FCode expansion ROM; PLL, RAMDAC, CRTC, both memory apertures, DDC/EDID over bit-banged GPIO; the 2D and 3D engines are on their own page: [[Rage 128 Pro]] |
 | **USB (OHCI ×2)** | full operational register set, ED/TD list walking, done-queue writeback, a two-port root hub, and boot-protocol HID devices — a keyboard on `usb@8` and a mouse on `usb@9` |
-| **PMU** | the power controller: RTC, ADB-era commands, reset and power management |
+| **PMU** | the power controller: the clock chip (set from the host's time), ADB-era commands, restart and power-off |
+| **AWACS / Screamer** | the sound codec, fed over DBDMA; the app plays its output through SDL3 |
 | **Uni-North / memory controller** | RAM sizing over SPD, bank decode, the boot flash including its erase/program protocol |
 
 ## The boot path
 
-1. The Boot ROM initialises Uni-North and KeyLargo, sizes RAM by reading SPD
+1. The Boot ROM initializes Uni-North and KeyLargo, sizes RAM by reading SPD
    over I²C, and probes for the PCI-to-PCI bridge.
 2. Open Firmware builds the device tree, runs the display card's FCode — which
    performs a complete modeset of its own — and probes the buses its tables
@@ -49,8 +50,9 @@ answer. See the receipt in [[Clean-Room Receipts]].
    32-sector DMA bursts, and transfers control.
 4. Trampoline → NanoKernel → the 68K Toolbox, with the 60 Hz tick chain
    delivering.
-5. Mac OS installs its drivers, binds the display NDRV, sets 640×480×32, and
-   paints the screen; the USB Expert enumerates the HID devices.
+5. Mac OS installs its drivers, binds the display NDRV, sets the mode its
+   preferences name, and paints the screen; the USB Expert enumerates the HID
+   devices.
 
 ## What moves the mouse pointer
 
@@ -119,6 +121,44 @@ snooping the line first lands in memory underneath a live, stale cache line.
 The diagnostic read RAM and reported the descriptor complete; the driver read
 through the data cache and saw nothing. *Two readers of one address disagreeing
 is a coherency bug and nothing else* — and that disagreement is what named it.
+
+## Restart and Shut Down
+
+The guest's **Restart** is a PMU reset command. Restarting only the processor is
+not enough once an operating system has run: the devices stay as the system
+programmed them, and Open Firmware's second pass takes an external interrupt
+and stops at its prompt. A restart therefore builds a new board around the
+old RAM, the flash (with its NVRAM), the card ROM and the media, as a real
+reset line would.
+
+**Shut Down** is the PMU's power-off command. Mac OS has put its volumes away
+by then; the machine stops by itself and closes its disk images, and a disk
+shut down this way starts again with no disk check. Sleep is not modeled.
+
+## Discs that come and go
+
+The CD drive is always present, with an empty tray when no image is chosen.
+Choosing an image while the Mac runs is a media change the guest's driver
+notices; an eject is refused while the guest holds the tray locked, which it
+does for a mounted volume.
+
+The **Drop Box** is a second CD mechanism. Files dropped on the window are
+packed into an HFS volume and handed to the guest as a disc, with no restart.
+The volume carries its own Desktop Folder: without one the Finder takes one of
+the volume's folders for the desktop and then refuses to copy it. When the
+guest puts the disc away, the app empties the Drop Box: dropped copies go to
+the host's Trash, and a folder that was only lent is released untouched. A
+**shared folder** is the same mechanism in the CD drive, packed at every
+start.
+
+## Idle
+
+After enough idle time Mac OS's power saving sends SLEEP to its CD mechanisms.
+The standard requires a packet device to take the power-management commands,
+and a model that aborts them leaves the driver retrying in a synchronous wait
+with the Finder deaf to clicks: "slow after I was away". Both mechanisms take
+the commands; an idle soak of over an hour of guest time is part of how that
+is checked.
 
 ## Instrumentation
 
